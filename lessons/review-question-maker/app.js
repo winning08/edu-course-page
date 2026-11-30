@@ -13,7 +13,13 @@ const quizChoices = document.querySelector("#quiz-choices");
 const answerForm = document.querySelector("#answer-form");
 const answerMessage = document.querySelector("#answer-message");
 const answerResult = document.querySelector("#answer-result");
+const imageInput = document.querySelector("#question-image");
+const imagePreview = document.querySelector("#image-preview");
+const previewImage = document.querySelector("#preview-image");
+const quizImage = document.querySelector("#quiz-image");
 let currentProblem = null;
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 function showMessage(element, text, kind = "error") {
   element.textContent = text;
@@ -31,6 +37,50 @@ function selectPanel(panelId) {
 }
 
 tabs.forEach((tab) => tab.addEventListener("click", () => selectPanel(tab.dataset.panel)));
+
+function clearSelectedImage() {
+  imageInput.value = "";
+  if (previewImage.src.startsWith("blob:")) URL.revokeObjectURL(previewImage.src);
+  previewImage.removeAttribute("src");
+  imagePreview.hidden = true;
+}
+
+imageInput.addEventListener("change", () => {
+  submitMessage.hidden = true;
+  const file = imageInput.files[0];
+  if (!file) {
+    clearSelectedImage();
+    return;
+  }
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    showMessage(submitMessage, "PNG, JPG, WebP 이미지만 첨부할 수 있습니다.");
+    clearSelectedImage();
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    showMessage(submitMessage, "이미지는 3MB 이하만 첨부할 수 있습니다.");
+    clearSelectedImage();
+    return;
+  }
+  if (previewImage.src.startsWith("blob:")) URL.revokeObjectURL(previewImage.src);
+  previewImage.src = URL.createObjectURL(file);
+  imagePreview.hidden = false;
+});
+
+document.querySelector("#remove-image").addEventListener("click", clearSelectedImage);
+
+function readImageAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      resolve("");
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(String(reader.result).split(",")[1] || ""));
+    reader.addEventListener("error", () => reject(new Error("이미지 파일을 읽지 못했습니다.")));
+    reader.readAsDataURL(file);
+  });
+}
 
 questionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -54,6 +104,9 @@ questionForm.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   submitButton.textContent = "제출 중…";
   try {
+    const imageFile = imageInput.files[0];
+    payload.image_type = imageFile ? imageFile.type : "";
+    payload.image_base64 = await readImageAsBase64(imageFile);
     const response = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
     const result = await response.json();
     if (!result.success) throw new Error(result.message || "제출하지 못했습니다.");
@@ -70,6 +123,7 @@ questionForm.addEventListener("submit", async (event) => {
 
 document.querySelector("#make-another").addEventListener("click", () => {
   questionForm.reset();
+  clearSelectedImage();
   questionForm.hidden = false;
   submitSuccess.hidden = true;
   questionForm.elements.student_number.focus();
@@ -85,6 +139,13 @@ async function loadRandomQuestion() {
     if (!result.success) throw new Error(result.message || "문제를 불러오지 못했습니다.");
     currentProblem = result.problem;
     quizQuestion.textContent = currentProblem.question;
+    if (currentProblem.image_url) {
+      quizImage.src = currentProblem.image_url;
+      quizImage.hidden = false;
+    } else {
+      quizImage.removeAttribute("src");
+      quizImage.hidden = true;
+    }
     quizChoices.querySelectorAll("label").forEach((label) => label.remove());
     currentProblem.choices.forEach((choice, index) => {
       const label = document.createElement("label");

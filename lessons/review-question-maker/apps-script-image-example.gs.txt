@@ -1,0 +1,176 @@
+// 문제 제작 활동용 Google Apps Script — 이미지 첨부 지원
+var SPREADSHEET_ID = "1ksh2Qdh25EKjFaYK0ENUblbV3YTQOnfjqtNVyYtrda8";
+var SHEET_ID = 956771621;
+var IMAGE_FOLDER_ID = "1FNH0UTeRZ-p2KUrvkLIMyhn-G8WIuw3J";
+var MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+var ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+var HEADERS = [
+  "문제 ID", "제출시각", "학번", "이름", "문제",
+  "선택지 1", "선택지 2", "선택지 3", "선택지 4", "선택지 5",
+  "정답 번호", "해설", "이미지 파일 ID", "이미지 주소", "공개 여부"
+];
+
+// 코드를 붙여넣은 뒤 편집기 상단에서 이 함수를 한 번 실행해
+// 스프레드시트와 Drive 폴더 접근 권한을 승인하세요.
+function authorizeAccess() {
+  var sheet = getSubmissionSheet();
+  prepareSheet(sheet);
+  return DriveApp.getFolderById(IMAGE_FOLDER_ID).getName();
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  var createdFile = null;
+  try {
+    if (!e || !e.postData || !e.postData.contents) return jsonResponse(false, "제출 데이터가 없습니다.");
+    var data = JSON.parse(e.postData.contents);
+    var studentNumber = cleanValue(data.student_number);
+    var studentName = cleanValue(data.student_name);
+    var question = cleanValue(data.question);
+    var choices = Array.isArray(data.choices) ? data.choices : [];
+    var correctAnswer = Number(data.correct_answer);
+    var explanation = cleanValue(data.explanation);
+
+    if (!/^[0-9]{5}$/.test(studentNumber)) return jsonResponse(false, "학번을 5자리 숫자로 입력해 주세요.");
+    if (studentName === "") return jsonResponse(false, "이름을 입력해 주세요.");
+    if (question === "") return jsonResponse(false, "문제를 입력해 주세요.");
+    if (choices.length !== 5) return jsonResponse(false, "선택지 5개를 모두 입력해 주세요.");
+
+    var cleanedChoices = [];
+    for (var index = 0; index < 5; index++) {
+      var choice = cleanValue(choices[index]);
+      if (choice === "") return jsonResponse(false, "선택지 " + (index + 1) + "번을 입력해 주세요.");
+      cleanedChoices.push(choice);
+    }
+    if (!Number.isInteger(correctAnswer) || correctAnswer < 1 || correctAnswer > 5) return jsonResponse(false, "정답을 1번부터 5번 중에서 선택해 주세요.");
+    if (explanation === "") return jsonResponse(false, "정답 해설을 입력해 주세요.");
+
+    var problemId = Utilities.getUuid();
+    var imageFileId = "";
+    var imageUrl = "";
+    var imageBase64 = cleanValue(data.image_base64);
+    if (imageBase64 !== "") {
+      var imageType = cleanValue(data.image_type).toLowerCase();
+      if (ALLOWED_IMAGE_TYPES.indexOf(imageType) === -1) return jsonResponse(false, "PNG, JPG, WebP 이미지만 첨부할 수 있습니다.");
+      var imageBytes;
+      try {
+        imageBytes = Utilities.base64Decode(imageBase64);
+      } catch (decodeError) {
+        return jsonResponse(false, "이미지 파일을 읽을 수 없습니다.");
+      }
+      if (imageBytes.length > MAX_IMAGE_BYTES) return jsonResponse(false, "이미지는 3MB 이하만 첨부할 수 있습니다.");
+      var extension = imageType === "image/png" ? ".png" : imageType === "image/webp" ? ".webp" : ".jpg";
+      var blob = Utilities.newBlob(imageBytes, imageType, problemId + extension);
+      var folder = DriveApp.getFolderById(IMAGE_FOLDER_ID);
+      createdFile = folder.createFile(blob);
+      createdFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      imageFileId = createdFile.getId();
+      imageUrl = "https://drive.google.com/thumbnail?id=" + imageFileId + "&sz=w1200";
+    }
+
+    var sheet = getSubmissionSheet();
+    lock.waitLock(10000);
+    prepareSheet(sheet);
+    sheet.appendRow([
+      safeCell(problemId), new Date(), safeCell(studentNumber), safeCell(studentName), safeCell(question),
+      safeCell(cleanedChoices[0]), safeCell(cleanedChoices[1]), safeCell(cleanedChoices[2]), safeCell(cleanedChoices[3]), safeCell(cleanedChoices[4]),
+      correctAnswer, safeCell(explanation), safeCell(imageFileId), safeCell(imageUrl), "검토중"
+    ]);
+    return jsonResponse(true, "제출되었습니다.", { problem_id: problemId });
+  } catch (error) {
+    if (createdFile) {
+      try { createdFile.setTrashed(true); } catch (trashError) {}
+    }
+    return jsonResponse(false, "제출 중 오류가 발생했습니다: " + error.message);
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
+}
+
+function doGet(e) {
+  try {
+    var mode = cleanValue(e && e.parameter ? e.parameter.mode : "");
+    if (mode === "random") return getRandomProblem();
+    if (mode === "answer") return getProblemAnswer(cleanValue(e.parameter.id));
+    return jsonResponse(false, "올바른 요청이 아닙니다.");
+  } catch (error) {
+    return jsonResponse(false, "문제를 불러오는 중 오류가 발생했습니다: " + error.message);
+  }
+}
+
+function getRandomProblem() {
+  var sheet = getSubmissionSheet();
+  prepareSheet(sheet);
+  var rows = getPublishedRows(sheet);
+  if (rows.length === 0) return jsonResponse(false, "아직 공개된 문제가 없습니다.");
+  var row = rows[Math.floor(Math.random() * rows.length)];
+  return jsonResponse(true, "문제를 불러왔습니다.", {
+    problem: {
+      id: cleanValue(row[0]),
+      question: cleanValue(row[4]),
+      choices: [cleanValue(row[5]), cleanValue(row[6]), cleanValue(row[7]), cleanValue(row[8]), cleanValue(row[9])],
+      image_url: cleanValue(row[13])
+    }
+  });
+}
+
+function getProblemAnswer(problemId) {
+  if (problemId === "") return jsonResponse(false, "문제 ID가 없습니다.");
+  var sheet = getSubmissionSheet();
+  prepareSheet(sheet);
+  var rows = getPublishedRows(sheet);
+  for (var index = 0; index < rows.length; index++) {
+    var row = rows[index];
+    if (cleanValue(row[0]) === problemId) {
+      return jsonResponse(true, "정답을 불러왔습니다.", {
+        answer: { problem_id: problemId, correct_answer: Number(row[10]), explanation: cleanValue(row[11]) }
+      });
+    }
+  }
+  return jsonResponse(false, "공개된 문제에서 해당 문제를 찾을 수 없습니다.");
+}
+
+function getPublishedRows(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  return sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues().filter(function(row) {
+    return cleanValue(row[14]) === "공개";
+  });
+}
+
+function getSubmissionSheet() {
+  var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = spreadsheet.getSheetById(SHEET_ID);
+  if (!sheet) throw new Error("저장할 시트를 찾을 수 없습니다.");
+  return sheet;
+}
+
+function prepareSheet(sheet) {
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+    return;
+  }
+  if (cleanValue(sheet.getRange(1, 1).getValue()) !== "문제 ID") throw new Error("현재 시트의 양식이 문제 제작용이 아닙니다.");
+  // 기존 이미지 없는 13열 양식을 자동으로 15열 양식으로 바꿉니다.
+  if (cleanValue(sheet.getRange(1, 13).getValue()) === "공개 여부") sheet.insertColumnsBefore(13, 2);
+  sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  sheet.setFrozenRows(1);
+}
+
+function cleanValue(value) {
+  if (value === null || value === undefined) return "";
+  return String(value).trim();
+}
+
+function safeCell(value) {
+  var text = cleanValue(value);
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
+}
+
+function jsonResponse(success, message, additionalData) {
+  var result = { success: success, message: message };
+  if (additionalData) Object.keys(additionalData).forEach(function(key) { result[key] = additionalData[key]; });
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
