@@ -4,7 +4,7 @@ import test from "node:test";
 
 const root = new URL("../", import.meta.url);
 
-test("문제 제작 활동은 5지선다 제출과 익명 무작위 풀기를 제공한다", async () => {
+test("문제 제작 활동은 5지선다 제출과 익명 순서 풀기를 제공한다", async () => {
   const [html, js] = await Promise.all([
     readFile(new URL("lessons/review-question-maker/index.html", root), "utf8"),
     readFile(new URL("lessons/review-question-maker/app.js", root), "utf8"),
@@ -14,7 +14,7 @@ test("문제 제작 활동은 5지선다 제출과 익명 무작위 풀기를 �
   assert.equal((html.match(/name="choice_[1-5]"/g) ?? []).length, 5);
   assert.equal((html.match(/name="correct_answer"/g) ?? []).length, 5);
   assert.match(js, /AKfycbzo65FVTkmFP6gD1ccy23bhLA2ZG1JwZX4mzNSFxHDURZ3zBJFLf79kO0lmpZ5CVoAouw/);
-  assert.match(js, /mode=random/);
+  assert.match(js, /mode=sequence/);
   assert.match(js, /mode=answer/);
   assert.doesNotMatch(js, /result\.problem\.(student_number|student_name)/);
 });
@@ -34,6 +34,22 @@ test("그림·그래프는 선택적으로 첨부하고 공개 문제에서 다�
   assert.match(script, /IMAGE_FOLDER_ID = "1FNH0UTeRZ-p2KUrvkLIMyhn-G8WIuw3J"/);
   assert.match(script, /DriveApp\.Access\.ANYONE_WITH_LINK/);
   assert.match(script, /image_url: cleanValue\(row\[13\]\)/);
+});
+
+test("공개 문제를 제출 순서대로 풀고 한 학생은 최대 4개까지 추천한다", async () => {
+  const [html, js, script] = await Promise.all([
+    readFile(new URL("lessons/review-question-maker/index.html", root), "utf8"),
+    readFile(new URL("lessons/review-question-maker/app.js", root), "utf8"),
+    readFile(new URL("lessons/review-question-maker/apps-script-image-example.gs.txt", root), "utf8"),
+  ]);
+  assert.match(html, /우리 반 문제 차례대로 풀기/);
+  assert.match(html, /id="recommend-question"/);
+  assert.match(js, /mode=sequence/);
+  assert.doesNotMatch(js, /mode=random/);
+  assert.match(js, /MAX_RECOMMENDATIONS = 4/);
+  assert.match(script, /function getSequentialProblem/);
+  assert.match(script, /MAX_RECOMMENDATIONS_PER_STUDENT = 4/);
+  assert.match(script, /"추천 수", "추천 기록"/);
 });
 
 test("문제 제작 활동이 공개 활동 데이터와 첫 화면에 등록되어 있다", async () => {

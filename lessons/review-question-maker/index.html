@@ -9,10 +9,11 @@
     <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../../assets/fonts.css" />
     <link rel="stylesheet" href="../../assets/guard.css" />
-    <link rel="stylesheet" href="styles.css?v=20261130-1" />
+    <link rel="stylesheet" href="styles.css?v=20261130-2" />
     <link rel="stylesheet" href="image.css?v=20261130-1" />
+    <link rel="stylesheet" href="recommend.css?v=20261130-1" />
     <script type="module" src="../../assets/group-guard.js"></script>
-    <script type="module" src="app.js?v=20261130-1"></script>
+    <script type="module" src="app.js?v=20261130-2"></script>
   </head>
   <body data-guard-scope="page" data-guard-group="review-question-maker" data-guard-lesson="review-question-maker">
     <div id="guard-loading" class="guard-panel"><p>활동 정보를 확인하는 중입니다…</p></div>
@@ -67,14 +68,14 @@
         </section>
 
         <section id="solve-panel" class="panel" aria-labelledby="solve-title" hidden>
-          <div class="section-heading"><p class="step">함께 풀기</p><h2 id="solve-title">우리 반 무작위 문제</h2><p>공개 승인된 문제만 무작위로 나옵니다. 작성자의 학번과 이름은 표시되지 않습니다.</p></div>
-          <div id="quiz-empty" class="empty-card"><p>버튼을 눌러 무작위 문제를 불러오세요.</p><button id="load-question" type="button" class="primary-button">무작위 문제 불러오기</button></div>
+          <div class="section-heading"><p class="step">함께 풀기</p><h2 id="solve-title">우리 반 문제 차례대로 풀기</h2><p>공개 승인된 문제를 제출 순서대로 풉니다. 작성자의 학번과 이름은 표시되지 않으며, 좋은 문제는 최대 4개까지 추천할 수 있습니다.</p></div>
+          <div id="quiz-empty" class="empty-card"><p>첫 번째 공개 문제부터 차례대로 풀어 보세요.</p><button id="load-question" type="button" class="primary-button">첫 문제부터 풀기</button></div>
           <article id="quiz-card" class="quiz-card" hidden>
-            <p class="anonymous-label">익명의 우리 반 문제</p>
+            <div class="quiz-meta"><p class="anonymous-label">익명의 우리 반 문제</p><p id="quiz-progress" class="quiz-progress"></p></div>
             <h3 id="quiz-question"></h3>
             <img id="quiz-image" class="quiz-image" alt="문제에 첨부된 그림 또는 그래프" hidden />
             <form id="answer-form"><fieldset id="quiz-choices"><legend class="sr-only">답 선택</legend></fieldset><div id="answer-message" class="message" role="alert" hidden></div><button id="check-answer" type="submit" class="primary-button">정답 확인하기</button></form>
-            <section id="answer-result" class="answer-result" aria-live="polite" hidden><strong id="answer-verdict"></strong><p id="answer-explanation"></p><button id="next-question" type="button" class="secondary-button">다음 무작위 문제</button></section>
+            <section id="answer-result" class="answer-result" aria-live="polite" hidden><strong id="answer-verdict"></strong><p id="answer-explanation"></p><div class="answer-actions"><button id="recommend-question" type="button" class="recommend-button">좋은 문제 추천</button><span id="recommend-count" class="recommend-count"></span><button id="next-question" type="button" class="secondary-button">다음 문제</button></div><div id="recommend-message" class="message" role="status" hidden></div></section>
           </article>
         </section>
       </main>

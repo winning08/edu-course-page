@@ -17,9 +17,17 @@ const imageInput = document.querySelector("#question-image");
 const imagePreview = document.querySelector("#image-preview");
 const previewImage = document.querySelector("#preview-image");
 const quizImage = document.querySelector("#quiz-image");
+const quizProgress = document.querySelector("#quiz-progress");
+const recommendButton = document.querySelector("#recommend-question");
+const recommendCount = document.querySelector("#recommend-count");
+const recommendMessage = document.querySelector("#recommend-message");
 let currentProblem = null;
+let currentSequenceIndex = 0;
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const MAX_RECOMMENDATIONS = 4;
+const RECOMMENDATION_TOKEN_KEY = "review-question-recommendation-token";
+const RECOMMENDED_PROBLEMS_KEY = "review-question-recommended-problems";
 
 function showMessage(element, text, kind = "error") {
   element.textContent = text;
@@ -129,16 +137,45 @@ document.querySelector("#make-another").addEventListener("click", () => {
   questionForm.elements.student_number.focus();
 });
 
-async function loadRandomQuestion() {
+function getRecommendationToken() {
+  let token = localStorage.getItem(RECOMMENDATION_TOKEN_KEY);
+  if (!token) {
+    token = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(RECOMMENDATION_TOKEN_KEY, token);
+  }
+  return token;
+}
+
+function getRecommendedProblems() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(RECOMMENDED_PROBLEMS_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function updateRecommendationUi() {
+  const recommended = getRecommendedProblems();
+  const alreadyRecommended = currentProblem && recommended.has(currentProblem.id);
+  const limitReached = recommended.size >= MAX_RECOMMENDATIONS;
+  recommendButton.disabled = Boolean(alreadyRecommended || limitReached);
+  recommendButton.textContent = alreadyRecommended ? "추천했어요" : limitReached ? "추천 4개 완료" : "좋은 문제 추천";
+  recommendCount.textContent = `이 문제 추천 ${Number(currentProblem?.recommendation_count || 0)}개 · 내 추천 ${recommended.size}/${MAX_RECOMMENDATIONS}`;
+  recommendMessage.hidden = true;
+}
+
+async function loadSequentialQuestion(index = 0) {
   quizEmpty.querySelector("p").textContent = "문제를 불러오는 중입니다…";
   document.querySelector("#load-question").disabled = true;
   answerMessage.hidden = true;
   try {
-    const response = await fetch(`${ENDPOINT}?mode=random&time=${Date.now()}`, { cache: "no-store" });
+    const response = await fetch(`${ENDPOINT}?mode=sequence&index=${encodeURIComponent(index)}&time=${Date.now()}`, { cache: "no-store" });
     const result = await response.json();
     if (!result.success) throw new Error(result.message || "문제를 불러오지 못했습니다.");
     currentProblem = result.problem;
+    currentSequenceIndex = Number(currentProblem.sequence_index || 0);
     quizQuestion.textContent = currentProblem.question;
+    quizProgress.textContent = `${currentSequenceIndex + 1} / ${currentProblem.total}`;
     if (currentProblem.image_url) {
       quizImage.src = currentProblem.image_url;
       quizImage.hidden = false;
@@ -163,6 +200,7 @@ async function loadRandomQuestion() {
       quizChoices.append(label);
     });
     answerResult.hidden = true;
+    updateRecommendationUi();
     document.querySelector("#check-answer").hidden = false;
     quizEmpty.hidden = true;
     quizCard.hidden = false;
@@ -174,8 +212,38 @@ async function loadRandomQuestion() {
   }
 }
 
-document.querySelector("#load-question").addEventListener("click", loadRandomQuestion);
-document.querySelector("#next-question").addEventListener("click", loadRandomQuestion);
+document.querySelector("#load-question").addEventListener("click", () => loadSequentialQuestion(0));
+document.querySelector("#next-question").addEventListener("click", () => loadSequentialQuestion(currentSequenceIndex + 1));
+
+recommendButton.addEventListener("click", async () => {
+  if (!currentProblem || recommendButton.disabled) return;
+  recommendButton.disabled = true;
+  recommendButton.textContent = "추천 중…";
+  recommendMessage.hidden = true;
+  try {
+    const response = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "recommend",
+        problem_id: currentProblem.id,
+        recommendation_token: getRecommendationToken(),
+      }),
+    });
+    const result = await response.json();
+    if (!result.success) throw new Error(result.message || "추천하지 못했습니다.");
+    currentProblem.recommendation_count = Number(result.recommendation_count || 0);
+    const recommended = getRecommendedProblems();
+    recommended.add(currentProblem.id);
+    localStorage.setItem(RECOMMENDED_PROBLEMS_KEY, JSON.stringify([...recommended]));
+    updateRecommendationUi();
+    showMessage(recommendMessage, result.already_recommended ? "이미 추천한 문제입니다." : "이 문제를 추천했습니다!", "success");
+  } catch (error) {
+    recommendButton.disabled = false;
+    recommendButton.textContent = "좋은 문제 추천";
+    showMessage(recommendMessage, error.message || "추천하지 못했습니다.");
+  }
+});
 
 answerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
