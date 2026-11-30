@@ -25,7 +25,6 @@ let currentProblem = null;
 let currentSequenceIndex = 0;
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const MAX_RECOMMENDATIONS = 4;
 const RECOMMENDATION_TOKEN_KEY = "review-question-recommendation-token";
 const RECOMMENDED_PROBLEMS_KEY = "review-question-recommended-problems";
 
@@ -157,10 +156,9 @@ function getRecommendedProblems() {
 function updateRecommendationUi() {
   const recommended = getRecommendedProblems();
   const alreadyRecommended = currentProblem && recommended.has(currentProblem.id);
-  const limitReached = recommended.size >= MAX_RECOMMENDATIONS;
-  recommendButton.disabled = Boolean(alreadyRecommended || limitReached);
-  recommendButton.textContent = alreadyRecommended ? "추천했어요" : limitReached ? "추천 4개 완료" : "좋은 문제 추천";
-  recommendCount.textContent = `이 문제 추천 ${Number(currentProblem?.recommendation_count || 0)}개 · 내 추천 ${recommended.size}/${MAX_RECOMMENDATIONS}`;
+  recommendButton.disabled = Boolean(alreadyRecommended);
+  recommendButton.textContent = alreadyRecommended ? "추천했어요" : "좋은 문제 추천";
+  recommendCount.textContent = `이 문제 추천 ${Number(currentProblem?.recommendation_count || 0)}개 · 내가 추천한 문제 ${recommended.size}개`;
   recommendMessage.hidden = true;
 }
 
