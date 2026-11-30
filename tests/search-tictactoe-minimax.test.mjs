@@ -458,26 +458,18 @@ test("외부 네트워크 요청 없이 저장소 안의 상대 경로 자산만
   }
 });
 
-test("data/activity-groups.json과 data/lessons.json에 이 활동이 search-problem-cases 두 번째 활동으로 등록되어 있다", async () => {
+test("수업하지 않은 게임 트리 탐색은 공개 활동 데이터에서 제거되어 있다", async () => {
   const [groupsRaw, lessonsRaw] = await Promise.all([
     readFile(new URL("../../data/activity-groups.json", lessonRoot), "utf8"),
     readFile(new URL("../../data/lessons.json", lessonRoot), "utf8"),
   ]);
   const groups = JSON.parse(groupsRaw).groups;
   const searchGroup = groups.find((group) => group.id === "search-problem-cases");
-  assert.ok(searchGroup, "search-problem-cases 그룹을 찾을 수 없음");
-  const child = searchGroup.children.find((candidate) => candidate.id === "search-tictactoe-minimax");
-  assert.ok(child, "search-tictactoe-minimax가 search-problem-cases 그룹의 활동으로 등록되어 있어야 함");
-  assert.equal(child.path, "lessons/search-tictactoe-minimax/");
-  assert.equal(child.order, 1);
-  assert.equal(searchGroup.children.length, 1, "search-problem-cases는 게임 트리 탐색 하나만 남은 단일 활동 구조여야 함");
+  assert.equal(searchGroup, undefined);
 
   const lessons = JSON.parse(lessonsRaw).lessons;
   const lesson = lessons.find((candidate) => candidate.id === "search-tictactoe-minimax");
-  assert.ok(lesson, "search-tictactoe-minimax가 data/lessons.json에 등록되어 있어야 함");
-  assert.equal(lesson.path, "lessons/search-tictactoe-minimax/");
-  assert.equal(lesson.unit, "탐색의 다양한 문제 해결 사례");
-  assert.equal(lesson.order, 1);
+  assert.equal(lesson, undefined);
 
   const lessonIds = lessons.map((candidate) => candidate.id);
   assert.ok(!lessonIds.includes("search-route-case"), "경로 탐색 활동은 제거되어 data/lessons.json에 남아 있으면 안 됨");

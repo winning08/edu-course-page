@@ -48,12 +48,9 @@ test("모든 group은 명시적인 active boolean 필드를 갖는다", async ()
   }
 });
 
-test("모든 활동지를 공개한다", async () => {
+test("수업에 사용하는 활동지만 공개한다", async () => {
   const data = await loadGroups();
   const search = data.groups.find((candidate) => candidate.id === "ai-search");
-  const problemCases = data.groups.find(
-    (candidate) => candidate.id === "search-problem-cases",
-  );
   const algorithms = data.groups.find(
     (candidate) => candidate.id === "machine-learning-algorithms",
   );
@@ -61,7 +58,6 @@ test("모든 활동지를 공개한다", async () => {
     (candidate) => candidate.id === "machine-learning-clustering",
   );
   assert.equal(search.active, true);
-  assert.equal(problemCases.active, true);
   assert.equal(algorithms.active, true);
   assert.equal(clustering.active, true);
   assert.deepEqual(
@@ -73,9 +69,10 @@ test("모든 활동지를 공개한다", async () => {
     search.children.map(({ active }) => active),
     [true, true, true, true],
   );
-  assert.deepEqual(
-    problemCases.children.map(({ active }) => active),
-    [true],
+  assert.equal(
+    data.groups.some((group) => group.id === "search-problem-cases"),
+    false,
+    "수업하지 않은 탐색 문제 해결 사례는 공개 데이터에 없어야 함",
   );
   for (const group of data.groups) {
     assert.equal(group.active, true, `${group.id}는 공개 상태여야 함`);

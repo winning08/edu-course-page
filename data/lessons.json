@@ -56,17 +56,6 @@
       "status": "published"
     },
     {
-      "id": "search-tictactoe-minimax",
-      "subject": "인공지능 기초",
-      "unit": "탐색의 다양한 문제 해결 사례",
-      "order": 1,
-      "title": "게임 트리 탐색",
-      "path": "lessons/search-tictactoe-minimax/",
-      "duration": 20,
-      "difficulty": "입문",
-      "status": "published"
-    },
-    {
       "id": "ai-signal-noise",
       "subject": "인공지능 기초",
       "unit": "기계학습 알고리즘",
