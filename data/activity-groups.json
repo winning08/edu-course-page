@@ -235,7 +235,7 @@
       "id": "review-question-maker",
       "order": 7,
       "title": "문제 제작",
-      "description": "배운 내용을 5지선다 문제로 만들고, 승인된 우리 반 문제를 작성자 정보 없이 무작위로 풀어 봅니다.",
+      "description": "친구들이 만든 문제를 함께 풀어봅니다.",
       "path": "lessons/review-question-maker/",
       "status": "published",
       "active": true,
