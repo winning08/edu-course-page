@@ -36,7 +36,7 @@ test("그림·그래프는 선택적으로 첨부하고 공개 문제에서 다�
   assert.match(script, /image_url: cleanValue\(row\[13\]\)/);
 });
 
-test("공개 문제를 제출 순서대로 풀고 한 학생은 최대 4개까지 추천한다", async () => {
+test("공개 문제를 제출 순서대로 풀고 마음에 드는 문제를 제한 없이 추천한다", async () => {
   const [html, js, script] = await Promise.all([
     readFile(new URL("lessons/review-question-maker/index.html", root), "utf8"),
     readFile(new URL("lessons/review-question-maker/app.js", root), "utf8"),
@@ -46,9 +46,12 @@ test("공개 문제를 제출 순서대로 풀고 한 학생은 최대 4개까�
   assert.match(html, /id="recommend-question"/);
   assert.match(js, /mode=sequence/);
   assert.doesNotMatch(js, /mode=random/);
-  assert.match(js, /MAX_RECOMMENDATIONS = 4/);
+  assert.doesNotMatch(js, /MAX_RECOMMENDATIONS/);
+  assert.match(js, /alreadyRecommended/);
+  assert.match(html, /마음에 드는 문제는 자유롭게 추천/);
   assert.match(script, /function getSequentialProblem/);
-  assert.match(script, /MAX_RECOMMENDATIONS_PER_STUDENT = 4/);
+  assert.doesNotMatch(script, /MAX_RECOMMENDATIONS_PER_STUDENT/);
+  assert.match(script, /tokens\.indexOf\(token\) !== -1/);
   assert.match(script, /"추천 수", "추천 기록"/);
 });
 
