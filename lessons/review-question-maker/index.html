@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <script>document.documentElement.setAttribute("data-guard", "pending");</script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="배운 내용을 5지선다 문제로 만들고 친구들이 만든 문제를 익명으로 풀어 보는 복습 활동" />
+    <title>문제 제작 | 인공지능 기초 복습</title>
+    <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/fonts.css" />
+    <link rel="stylesheet" href="../../assets/guard.css" />
+    <link rel="stylesheet" href="styles.css?v=20261130-1" />
+    <script type="module" src="../../assets/group-guard.js"></script>
+    <script type="module" src="app.js?v=20261130-1"></script>
+  </head>
+  <body data-guard-scope="page" data-guard-group="review-question-maker" data-guard-lesson="review-question-maker">
+    <div id="guard-loading" class="guard-panel"><p>활동 정보를 확인하는 중입니다…</p></div>
+    <div id="guard-blocked" class="guard-panel"><h1>아직 준비 중인 활동입니다</h1><a class="guard-home-link" href="../../">홈으로</a></div>
+    <div id="guard-content">
+      <header><a href="../../">← 전체 활동지</a><strong>복습 활동 · 문제 제작</strong></header>
+      <main>
+        <section class="hero">
+          <p class="eyebrow">REVIEW · QUESTION MAKING</p>
+          <h1>배운 내용으로<br />문제를 만들어 봅시다</h1>
+          <p>핵심 개념을 5지선다 객관식 문제로 바꾸어 보세요. 제출된 학번과 이름은 선생님만 확인하며, 함께 풀 때에는 작성자를 공개하지 않습니다.</p>
+        </section>
+
+        <nav class="mode-tabs" aria-label="복습 활동 선택">
+          <button type="button" class="mode-tab is-active" data-panel="make-panel" aria-selected="true">문제 만들기</button>
+          <button type="button" class="mode-tab" data-panel="solve-panel" aria-selected="false">우리 반 문제 풀기</button>
+        </nav>
+
+        <section id="make-panel" class="panel" aria-labelledby="make-title">
+          <div class="section-heading"><p class="step">문제 만들기</p><h2 id="make-title">5지선다 문제 제작</h2><p>친구들이 헷갈리기 쉬운 개념을 떠올리고, 정답이 하나만 있도록 문제와 선택지를 작성하세요.</p></div>
+          <form id="question-form" novalidate>
+            <fieldset class="identity-grid">
+              <legend>작성자 정보</legend>
+              <label>학번 <input name="student_number" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="예: 10401" required /></label>
+              <label>이름 <input name="student_name" autocomplete="name" required /></label>
+              <p>작성자 정보는 선생님 확인용이며 문제 풀기 화면에는 표시되지 않습니다.</p>
+            </fieldset>
+            <label class="full-field">문제 <textarea name="question" rows="4" placeholder="배운 내용에서 중요한 개념을 묻는 문제를 작성하세요." required></textarea></label>
+            <fieldset class="choices-fieldset">
+              <legend>선택지와 정답</legend>
+              <p>정답으로 지정할 번호를 왼쪽에서 선택하세요.</p>
+              <div class="choice-editor"><input type="radio" name="correct_answer" value="1" aria-label="1번을 정답으로 지정" required /><span>1</span><input name="choice_1" aria-label="선택지 1" required /></div>
+              <div class="choice-editor"><input type="radio" name="correct_answer" value="2" aria-label="2번을 정답으로 지정" /><span>2</span><input name="choice_2" aria-label="선택지 2" required /></div>
+              <div class="choice-editor"><input type="radio" name="correct_answer" value="3" aria-label="3번을 정답으로 지정" /><span>3</span><input name="choice_3" aria-label="선택지 3" required /></div>
+              <div class="choice-editor"><input type="radio" name="correct_answer" value="4" aria-label="4번을 정답으로 지정" /><span>4</span><input name="choice_4" aria-label="선택지 4" required /></div>
+              <div class="choice-editor"><input type="radio" name="correct_answer" value="5" aria-label="5번을 정답으로 지정" /><span>5</span><input name="choice_5" aria-label="선택지 5" required /></div>
+            </fieldset>
+            <label class="full-field">정답 해설 <textarea name="explanation" rows="3" placeholder="왜 이 선택지가 정답인지 설명하세요." required></textarea></label>
+            <div id="submit-message" class="message" role="alert" hidden></div>
+            <button id="submit-button" class="primary-button" type="submit">문제 제출하기</button>
+          </form>
+          <section id="submit-success" class="success-card" tabindex="-1" hidden><strong>문제가 제출되었습니다.</strong><p>선생님이 확인하여 ‘공개’로 승인하면 우리 반 문제 풀기에 익명으로 나타납니다.</p><button id="make-another" type="button" class="secondary-button">새 문제 만들기</button></section>
+        </section>
+
+        <section id="solve-panel" class="panel" aria-labelledby="solve-title" hidden>
+          <div class="section-heading"><p class="step">함께 풀기</p><h2 id="solve-title">우리 반 무작위 문제</h2><p>공개 승인된 문제만 무작위로 나옵니다. 작성자의 학번과 이름은 표시되지 않습니다.</p></div>
+          <div id="quiz-empty" class="empty-card"><p>버튼을 눌러 무작위 문제를 불러오세요.</p><button id="load-question" type="button" class="primary-button">무작위 문제 불러오기</button></div>
+          <article id="quiz-card" class="quiz-card" hidden>
+            <p class="anonymous-label">익명의 우리 반 문제</p>
+            <h3 id="quiz-question"></h3>
+            <form id="answer-form"><fieldset id="quiz-choices"><legend class="sr-only">답 선택</legend></fieldset><div id="answer-message" class="message" role="alert" hidden></div><button id="check-answer" type="submit" class="primary-button">정답 확인하기</button></form>
+            <section id="answer-result" class="answer-result" aria-live="polite" hidden><strong id="answer-verdict"></strong><p id="answer-explanation"></p><button id="next-question" type="button" class="secondary-button">다음 무작위 문제</button></section>
+          </article>
+        </section>
+      </main>
+      <footer>중·고등학교 정보·인공지능 수업 자료</footer>
+    </div>
+  </body>
+</html>

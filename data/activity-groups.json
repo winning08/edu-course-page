@@ -230,6 +230,28 @@
           "objective": "모럴머신의 도덕적 딜레마를 체험하고, 자율주행 인공지능의 판단 기준과 책임 주체에 대한 자신의 근거를 설명한다."
         }
       ]
+    },
+    {
+      "id": "review-question-maker",
+      "order": 7,
+      "title": "문제 제작",
+      "description": "배운 내용을 5지선다 문제로 만들고, 승인된 우리 반 문제를 작성자 정보 없이 무작위로 풀어 봅니다.",
+      "path": "lessons/review-question-maker/",
+      "status": "published",
+      "active": true,
+      "children": [
+        {
+          "id": "review-question-maker",
+          "order": 1,
+          "title": "문제 제작",
+          "path": "lessons/review-question-maker/",
+          "duration": 20,
+          "difficulty": "입문",
+          "status": "published",
+          "active": true,
+          "objective": "배운 핵심 개념을 정답과 해설이 있는 5지선다 문제로 구성하고, 친구들이 만든 문제를 익명으로 풀며 학습 내용을 복습한다."
+        }
+      ]
     }
   ]
 }

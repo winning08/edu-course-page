@@ -29,6 +29,7 @@ test("루트 허브는 메인 제목과 활동지 카드를 보여주고 그룹 
   assert.deepEqual(directLessonLinks, [
     'href="lessons/kmeans-customer-clustering/"',
     'href="lessons/ethics-moral-machine/"',
+    'href="lessons/review-question-maker/"',
   ]);
 });
 
